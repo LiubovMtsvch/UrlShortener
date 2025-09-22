@@ -1,0 +1,130 @@
+﻿@model List<ShortUrlTask.Models.ShortUrl>
+
+@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="d-flex justify-content-start gap-2 mb-3">
+    <a asp-action="Create" asp-controller="ShortUrl" class="button-13">Создать</a>
+    <button type="button" class="button-13" id="DeleteBtn">Удалить</button>
+    <button type="button" class="button-13" id="EditBtn">Редактировать</button>
+</div>
+
+<div class="table-wrapper">
+    <table class="table table-bordered table-striped table-hover align-middle text-start equal-width">
+        <thead>
+            <tr>
+                <th><input type="checkbox" id="selectAll" />Выбрать</th>
+                <th>Длинный URL</th>
+                <th>Сокращенный URL</th>
+                <th>Дата создания</th>
+                <th>Количество переходов</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model != null && Model.Any())
+            {
+                foreach (var link in Model)
+                {
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox" value="@link?.Id" /></td>
+
+                        <td>
+                            @if (!string.IsNullOrEmpty(link?.OriginalUrl))
+                            {
+                                var maxLength = 20;
+
+                                // Использование усечения длинного URL для предотвращения разрыва таблицы и улучшение читаемости
+                                var displayUrl = link.OriginalUrl.Length > maxLength
+                                ? link.OriginalUrl.Substring(0, maxLength) + "..."
+                                : link.OriginalUrl;
+
+                                @displayUrl
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+
+                        <td>
+                            @if (!string.IsNullOrEmpty(link?.ShortCode))
+                            {
+                                // Использование ссылки с маршрутом для обеспечения редиректа через контроллер, а не прямой переход
+                                <a asp-action="Redirect" asp-controller="ShortUrl" asp-route-code="@link.ShortCode" class="text-decoration-none fw-semibold">
+                                    @link.ShortCode
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                        <td>@(link?.CreatedAt != null ? link.CreatedAt.ToString("dd.MM.yyyy HH:mm") : "—")</td>
+                        <td>@(link?.ClickCount ?? 0)</td>
+                    </tr>
+                }
+            }
+            else
+            {
+                <tr>
+                    <td colspan="5" class="text-muted text-center">Нет доступных ссылок</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<form id="DeleteForm" method="post" asp-controller="ShortUrl" asp-action="DeleteConfirmed" style="display:none">
+    @Html.AntiForgeryToken()
+    <div id="selectedIdsContainer"></div>
+</form>
+
+@section Scripts {
+    <script>
+        function getSelectedIds() {
+            const checkboxes = document.querySelectorAll(".row-checkbox:checked");
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        document.getElementById("EditBtn").addEventListener("click", function () {
+            const ids = getSelectedIds();
+            if (ids.length === 0) {
+                alert("Выберите хотя бы одну ссылку для редактирования.");
+                return;
+            }
+
+            // Использование query-параметров для упрощения передачи списка ID без хранения состояния на сервере
+            const url = `/ShortUrl/Edit?` + ids.map(id => `ids=${id}`).join("&");
+            window.location.href = url;
+        });
+
+        document.getElementById("DeleteBtn").addEventListener("click", function () {
+            const ids = getSelectedIds();
+            if (ids.length === 0) {
+                alert("Выберите хотя бы одну ссылку для удаления.");
+                return;
+            }
+
+            const container = document.getElementById("selectedIdsContainer");
+            container.innerHTML = "";
+
+            // Использование скрытых инпутов для передачи массива ID через стандартную форму без JS-фреймворков
+            ids.forEach(id => {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "ids";
+                input.value = id;
+                container.appendChild(input);
+            });
+
+            document.getElementById("DeleteForm").submit();
+        });
+
+        document.getElementById("selectAll").addEventListener("click", function () {
+            // Использование массового выбора для ускорения работы с большим количеством ссылок
+            const checkboxes = document.querySelectorAll(".row-checkbox");
+            checkboxes.forEach(cb => cb.checked = this.checked);
+        });
+    </script>
+}

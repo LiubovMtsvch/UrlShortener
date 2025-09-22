@@ -1,0 +1,23 @@
+﻿@model ShortUrlTask.Models.ShortUrl
+
+@{
+    ViewData["Title"] = "Создать ссылку";
+}
+
+<h2>Создать новую ссылку</h2>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3">
+        <input asp-for="OriginalUrl" class="form-control" />
+        <span asp-validation-for="OriginalUrl" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="button-13">Сохранить</button>
+    <a asp-action="Index" asp-controller="Home" class="button-13">Отмена</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
